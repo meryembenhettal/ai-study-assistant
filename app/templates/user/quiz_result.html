@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Résultats du QCM - AI Study Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête des résultats -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-premium p-4 text-center border-secondary">
+                <h2 class="fw-bold mb-2">Correction de votre Évaluation</h2>
+                <p class="text-muted mb-4 small">Voici votre score global et le détail des réponses attendues.</p>
+                
+                <!-- Score & Pourcentage -->
+                <div class="d-flex justify-content-center align-items-center gap-4 mb-4 flex-wrap">
+                    <div class="px-4 py-3 rounded border border-secondary bg-dark">
+                        <span class="text-muted small d-block mb-1">Bonnes Réponses</span>
+                        <h3 class="fw-bold text-success mb-0">{{ quiz.score }} / {{ questions|length }}</h3>
+                    </div>
+                    <div class="px-4 py-3 rounded border border-secondary bg-dark">
+                        <span class="text-muted small d-block mb-1">Pourcentage de réussite</span>
+                        <h3 class="fw-bold text-warning mb-0">{{ (quiz.pourcentage or 0)|round(1) }}%</h3>
+                    </div>
+                </div>
+                
+                <!-- Barre de progression -->
+                <div class="progress mb-4" style="height: 12px; border-radius: 6px;">
+                    <div class="progress-bar {% if (quiz.pourcentage or 0) >= 70 %}bg-success{% elif (quiz.pourcentage or 0) >= 40 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ quiz.pourcentage or 0 }}%;" aria-valuenow="{{ quiz.pourcentage or 0 }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                
+                <div>
+                    <a href="{{ url_for('main.view_document', doc_id=quiz.document_id) }}" class="btn btn-primary-gradient px-4">
+                        <i class="bi bi-arrow-left me-2"></i>Retourner au document
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Détail par question -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            {% for q in questions %}
+                <div class="card card-premium mb-4 {% if q.is_correct %}border-success-subtle{% else %}border-danger-subtle{% endif %}">
+                    <div class="card-header d-flex justify-content-between align-items-center bg-transparent">
+                        <span class="badge bg-secondary">Question {{ loop.index }}</span>
+                        {% if q.is_correct %}
+                            <span class="badge bg-success-subtle text-success border border-success px-3"><i class="bi bi-check-circle-fill me-1"></i>Correct</span>
+                        {% else %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger px-3"><i class="bi bi-x-circle-fill me-1"></i>Incorrect</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- Texte de la question -->
+                        <p class="fw-semibold fs-5 mb-4" style="white-space: pre-wrap;">{{ q.text }}</p>
+                        
+                        <!-- Comparaison des réponses -->
+                        <div class="row g-3 mb-4">
+                            <!-- 1. Cas classique (MCQ, TF, YN, FILL, SHORT) -->
+                            {% if q.type != 'MATCH' %}
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded border {% if q.is_correct %}border-success bg-success-subtle text-success-emphasis{% else %}border-danger bg-danger-subtle text-danger-emphasis{% endif %}" style="background-color: rgba(255,255,255,0.02);">
+                                        <span class="text-muted small d-block mb-1">Votre réponse :</span>
+                                        <strong class="fs-6">{{ q.user_answer or "Aucune réponse soumise" }}</strong>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded border border-success bg-success-subtle text-success-emphasis" style="background-color: rgba(25, 135, 84, 0.05);">
+                                        <span class="text-muted small d-block mb-1">Bonne réponse attendue :</span>
+                                        <strong class="fs-6 text-success">{{ q.correct_answer }}</strong>
+                                    </div>
+                                </div>
+                            <!-- 2. Cas des associations (MATCH) -->
+                            {% else %}
+                                <div class="col-12">
+                                    <h6 class="fw-bold mb-2">Associations analysées :</h6>
+                                    <div class="d-flex flex-column gap-2">
+                                        {% for term, correct_def in q.correct_answer.items() %}
+                                            {% set user_def = q.user_answer.get(term, '') %}
+                                            {% set is_pair_correct = user_def == correct_def %}
+                                            <div class="p-2 rounded border d-flex justify-content-between align-items-center flex-wrap gap-2 {% if is_pair_correct %}border-success-subtle bg-success-subtle{% else %}border-danger-subtle bg-danger-subtle{% endif %}" style="background-color: rgba(255,255,255,0.01);">
+                                                <div>
+                                                    <span class="badge bg-secondary me-2">{{ term }}</span>
+                                                    <span class="text-muted"><i class="bi bi-arrow-right"></i></span>
+                                                    <span class="ms-2 small text-light">{{ user_def or 'Non associé' }}</span>
+                                                </div>
+                                                <div>
+                                                    {% if is_pair_correct %}
+                                                        <span class="text-success small fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Correct</span>
+                                                    {% else %}
+                                                        <span class="text-danger small d-block"><i class="bi bi-x-circle-fill me-1"></i>Attendu : {{ correct_def }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Explications détaillées -->
+                        {% if q.explanation %}
+                            <div class="p-3 rounded border border-secondary bg-dark text-light-emphasis" style="background-color: #0e1320 !important;">
+                                <span class="text-primary small fw-bold d-block mb-1"><i class="bi bi-info-circle-fill me-1"></i>Explication pédagogique :</span>
+                                <p class="mb-0 small" style="line-height: 1.5;">{{ q.explanation }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

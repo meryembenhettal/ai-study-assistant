@@ -1,0 +1,373 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ document.titre }} - AI Study Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Styling spécifique pour l'espace d'étude */
+    .document-text-container {
+        max-height: 60vh;
+        overflow-y: auto;
+        padding: 1.5rem;
+        background-color: #f8f9ff;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        white-space: pre-wrap;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: var(--text-main);
+    }
+    
+    .chat-container {
+        display: flex;
+        flex-direction: column;
+        height: 60vh;
+        background-color: #f8f9ff;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+    }
+    
+    .chat-messages {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .chat-bubble {
+        max-width: 85%;
+        padding: 0.85rem 1.2rem;
+        border-radius: 14px;
+        font-size: 0.95rem;
+        line-height: 1.4;
+    }
+    
+    .chat-bubble-user {
+        background-color: var(--color-primary);
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 2px;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+    }
+    
+    .chat-bubble-ai {
+        background-color: #ffffff;
+        color: var(--text-main);
+        align-self: flex-start;
+        border-bottom-left-radius: 2px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    
+    .chat-input-area {
+        padding: 1rem;
+        border-top: 1px solid var(--border-color);
+        background-color: #ffffff;
+        border-bottom-left-radius: 16px;
+        border-bottom-right-radius: 16px;
+    }
+    
+    .nav-tabs {
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .nav-tabs .nav-link {
+        color: var(--text-muted);
+        border: none;
+        padding: 0.75rem 1.25rem;
+        font-weight: 500;
+        transition: color 0.2s;
+    }
+    
+    .nav-tabs .nav-link:hover {
+        color: var(--text-main);
+        border: none;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: var(--color-primary) !important;
+        background-color: transparent;
+        border-bottom: 3px solid var(--color-primary);
+    }
+
+    /* Accordion résumé - thème clair */
+    .accordion-item {
+        background-color: #ffffff;
+        border: 1px solid var(--border-color) !important;
+    }
+    .accordion-button {
+        background-color: #f8f9ff !important;
+        color: var(--text-main) !important;
+        box-shadow: none !important;
+    }
+    .accordion-button:not(.collapsed) {
+        background-color: #eef0ff !important;
+        color: var(--color-primary) !important;
+    }
+    .accordion-body {
+        background-color: #ffffff !important;
+        color: var(--text-main) !important;
+        white-space: pre-wrap;
+        font-size: 0.95rem;
+        line-height: 1.7;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <!-- En-tête du document -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div>
+                    <span class="text-muted small">
+                        <i class="bi bi-tag-fill me-1"></i>
+                        {% if document.matiere %}{{ document.matiere.nom }}{% else %}Matière non définie{% endif %}
+                    </span>
+                    <h2 class="fw-bold mb-1">{{ document.titre }}</h2>
+                    <p class="text-muted mb-0 small">Fichier d'origine : <i class="bi bi-file-earmark-pdf me-1"></i>{{ document.nom_fichier }}</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('main.documents') }}" class="btn btn-secondary-custom">
+                        <i class="bi bi-arrow-left me-2"></i>Mes documents
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Espace de travail en deux colonnes -->
+    <div class="row g-4">
+        <!-- Colonne Gauche : Lecture, Résumés et QCM -->
+        <div class="col-lg-7">
+            <div class="card card-premium h-100">
+                <div class="card-header p-0">
+                    <ul class="nav nav-tabs px-3 pt-2" id="docTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="text-tab" data-bs-toggle="tab" data-bs-target="#text-content" type="button" role="tab" aria-controls="text-content" aria-selected="true">
+                                <i class="bi bi-file-text me-2"></i>Texte du Cours
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-content" type="button" role="tab" aria-controls="summary-content" aria-selected="false">
+                                <i class="bi bi-journal-text me-2"></i>Résumés IA
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="quiz-tab" data-bs-toggle="tab" data-bs-target="#quiz-content" type="button" role="tab" aria-controls="quiz-content" aria-selected="false">
+                                <i class="bi bi-patch-question me-2"></i>QCM & Révisions
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body">
+                    <div class="tab-content" id="docTabsContent">
+                        
+                        <!-- Onglet 1 : Texte du Cours -->
+                        <div class="tab-pane fade show active" id="text-content" role="tabpanel" aria-labelledby="text-tab">
+                            <p class="text-muted small mb-3">Voici le texte extrait et nettoyé de votre PDF. Les en-têtes, pieds de page et numéros ont été ignorés pour faciliter l'analyse.</p>
+                            <div class="document-text-container" id="doc-text">
+                                {{ document.texte_nettoye or document.texte_extrait or "Le texte du PDF est vide ou n'a pas pu être extrait." }}
+                            </div>
+                        </div>
+                        
+                        <!-- Onglet 2 : Résumés -->
+                        <div class="tab-pane fade" id="summary-content" role="tabpanel" aria-labelledby="summary-tab">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0">Historique des résumés générés</h6>
+                                <form action="{{ url_for('ai.summarize', doc_id=document.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-primary-gradient btn-sm">
+                                        <i class="bi bi-cpu-fill me-2"></i>Générer un résumé IA
+                                    </button>
+                                </form>
+                            </div>
+                            
+                            {% if resumes %}
+                                <div class="accordion" id="summaryAccordion">
+                                    {% for resume in resumes %}
+                                        <div class="accordion-item mb-3 rounded-3 overflow-hidden">
+                                            <h2 class="accordion-header" id="heading_{{ resume.id }}">
+                                                <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ resume.id }}" aria-expanded="{% if loop.first %}true{% else %}false{% endif %}" aria-controls="collapse_{{ resume.id }}">
+                                                    <i class="bi bi-journal-text me-2 text-primary"></i>Résumé du document
+                                                </button>
+                                            </h2>
+                                            <div id="collapse_{{ resume.id }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" aria-labelledby="heading_{{ resume.id }}" data-bs-parent="#summaryAccordion">
+                                                <div class="accordion-body p-4">
+                                                    {{ resume.contenu }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-journal-x display-4 mb-3 d-block text-muted"></i>
+                                    <p>Aucun résumé n'a été généré pour ce document.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Onglet 3 : QCM -->
+                        <div class="tab-pane fade" id="quiz-content" role="tabpanel" aria-labelledby="quiz-tab">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0">Vos évaluations d'auto-apprentissage</h6>
+                                <form action="{{ url_for('ai.generate_quiz', doc_id=document.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-primary-gradient btn-sm">
+                                        <i class="bi bi-patch-question-fill me-2"></i>Générer un QCM IA
+                                    </button>
+                                </form>
+                            </div>
+                            
+                            {% if quizzes %}
+                                <div class="table-responsive">
+                                    <table class="table table-dark table-hover align-middle">
+                                        <thead>
+                                            <tr class="text-muted small">
+                                                <th>Date de génération</th>
+                                                <th>Score obtenu</th>
+                                                <th class="text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for quiz in quizzes %}
+                                                <tr>
+                                                    <td>{{ quiz.date_generation.strftime('%d/%m/%Y à %H:%M') }}</td>
+                                                    <td>
+                                                        {% if quiz.pourcentage is not none %}
+                                                            <span class="fw-semibold text-warning">{{ quiz.score }} bonnes réponses</span>
+                                                            <div class="progress mt-1" style="height: 6px; width: 120px;">
+                                                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ quiz.pourcentage }}%;" aria-valuenow="{{ quiz.pourcentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                            </div>
+                                                        {% else %}
+                                                            <span class="badge bg-secondary">Non commencé</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-end">
+                                                        {% if quiz.pourcentage is not none %}
+                                                            <a href="{{ url_for('ai.quiz_result', quiz_id=quiz.id) }}" class="btn btn-sm btn-outline-info">
+                                                                <i class="bi bi-file-earmark-bar-graph"></i> Voir Correction
+                                                            </a>
+                                                        {% else %}
+                                                            <a href="{{ url_for('ai.take_quiz', quiz_id=quiz.id) }}" class="btn btn-sm btn-success">
+                                                                Commencer <i class="bi bi-chevron-right"></i>
+                                                            </a>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-patch-minus display-4 mb-3 d-block text-muted"></i>
+                                    <p>Aucun QCM d'auto-évaluation n'a été généré.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne Droite : Chat avec le document -->
+        <div class="col-lg-5">
+            <div class="chat-container">
+                <!-- En-tête du Chat -->
+                <div class="p-3 border-bottom border-secondary d-flex align-items-center gap-2">
+                    <span class="fs-4 text-primary"><i class="bi bi-robot"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-0">Assistant de cours</h6>
+                        <span class="text-success small"><i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i> Prêt à répondre</span>
+                    </div>
+                </div>
+                
+                <!-- Messages -->
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-bubble chat-bubble-ai">
+                        Bonjour ! Je suis votre assistant personnel d'étude. Posez-moi des questions sur le contenu de votre cours <strong>{{ document.titre }}</strong> et je chercherai instantanément les passages les plus pertinents pour vous répondre.
+                    </div>
+                    
+                    {% for conv in historique %}
+                        <!-- Question Utilisateur -->
+                        <div class="chat-bubble chat-bubble-user">
+                            {{ conv.question }}
+                        </div>
+                        <!-- Réponse IA -->
+                        <div class="chat-bubble chat-bubble-ai">
+                            {{ conv.reponse }}
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Formulaire d'envoi -->
+                <div class="chat-input-area">
+                    <form action="{{ url_for('ai.chat', doc_id=document.id) }}" method="POST" class="d-flex gap-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="message" class="form-control" placeholder="Posez une question sur le cours..." required autocomplete="off">
+                        <button type="submit" class="btn btn-primary-gradient px-3"><i class="bi bi-send-fill"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.addEventListener('DOMContentLoaded', function () {
+
+        // ── 1. Activer le bon onglet selon ?tab= dans l'URL ──────────────
+        const urlParams = new URLSearchParams(window.location.search);
+        const tabParam  = urlParams.get('tab');
+
+        const TAB_MAP = {
+            'summary': 'summary-tab',
+            'quiz':    'quiz-tab',
+            'text':    'text-tab'
+        };
+
+        if (tabParam && TAB_MAP[tabParam]) {
+            const targetBtn = document.getElementById(TAB_MAP[tabParam]);
+            if (targetBtn) {
+                // Désactiver l'onglet actif courant
+                document.querySelectorAll('#docTabs .nav-link').forEach(function(el) {
+                    el.classList.remove('active');
+                    el.setAttribute('aria-selected', 'false');
+                });
+                document.querySelectorAll('.tab-pane').forEach(function(el) {
+                    el.classList.remove('show', 'active');
+                });
+
+                // Activer l'onglet cible
+                targetBtn.classList.add('active');
+                targetBtn.setAttribute('aria-selected', 'true');
+                const targetPane = document.querySelector(targetBtn.getAttribute('data-bs-target'));
+                if (targetPane) {
+                    targetPane.classList.add('show', 'active');
+                }
+            }
+        }
+
+        // ── 2. Scroll auto du chat ────────────────────────────────────────
+        var chatMessages = document.getElementById("chatMessages");
+        if (chatMessages) {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // ── 3. Nettoyer l'URL (enlever ?tab= après activation) ───────────
+        if (tabParam && window.history.replaceState) {
+            const cleanUrl = window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+        }
+    });
+</script>
+{% endblock %}

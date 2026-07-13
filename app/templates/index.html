@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Accueil - AI Study Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Hero Section -->
+    <div class="row align-items-center justify-content-center text-center py-5">
+        <div class="col-lg-10">
+            <h1 class="display-3 fw-bold mb-4" style="background: linear-gradient(135deg, #a855f7, #6366f1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Révisez plus intelligemment
+            </h1>
+            <p class="lead text-muted fs-4 mb-5" style="max-width: 800px; margin: 0 auto;">
+                Organisez vos cours, extrayez le texte de vos PDF et générez des résumés clairs, des QCM interactifs et discutez directement avec vos documents grâce à notre IA locale intégrée.
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary-gradient btn-lg px-5 shadow-lg">
+                    Commencer Gratuitement
+                </a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-secondary-custom btn-lg px-5">
+                    Se Connecter
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row g-4 mt-5">
+        <div class="col-md-4">
+            <div class="card card-premium h-100">
+                <div class="card-body text-center p-4">
+                    <div class="fs-1 mb-3" style="color: var(--color-primary);">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Extraction PDF</h4>
+                    <p class="text-muted mb-0">
+                        Téléversez vos cours au format PDF. Le système extrait et nettoie automatiquement le texte (suppression des en-têtes et des pieds de page).
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-premium h-100">
+                <div class="card-body text-center p-4">
+                    <div class="fs-1 mb-3" style="color: var(--color-secondary);">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Résumés & QCM</h4>
+                    <p class="text-muted mb-0">
+                        Générez instantanément des résumés structurés ou des quiz interactifs mélangés (QCM, Vrai/Faux, etc.) pour tester vos connaissances.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-premium h-100">
+                <div class="card-body text-center p-4">
+                    <div class="fs-1 mb-3" style="color: var(--color-success);">
+                        <i class="bi bi-chat-left-dots-fill"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Chat avec le Document</h4>
+                    <p class="text-muted mb-0">
+                        Posez des questions en langage naturel et obtenez des réponses pertinentes extraites directement du contenu de vos documents.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

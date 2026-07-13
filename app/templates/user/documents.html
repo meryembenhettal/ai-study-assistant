@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes Documents - AI Study Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête avec Recherche -->
+    <div class="row align-items-center mb-5 gap-3">
+        <div class="col-md-5">
+            <h2 class="fw-bold mb-0"><i class="bi bi-folder2-open me-2 text-primary"></i>Mes Documents</h2>
+            <p class="text-muted mb-0 small">Consultez, recherchez et organisez vos supports de cours.</p>
+        </div>
+        <div class="col-md-7">
+            <form method="GET" action="{{ url_for('main.documents') }}" class="d-flex gap-2">
+                <div class="input-group">
+                    <span class="input-group-text bg-card text-muted border-secondary border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control border-secondary border-start-0 ps-0" placeholder="Rechercher par titre de cours ou matière..." value="{{ search_query or '' }}">
+                </div>
+                <button type="submit" class="btn btn-primary-gradient px-4">Rechercher</button>
+                {% if search_query %}
+                    <a href="{{ url_for('main.documents') }}" class="btn btn-secondary-custom"><i class="bi bi-x-lg"></i></a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <!-- Grille des documents -->
+    {% if documents %}
+        <div class="row g-4">
+            {% for doc in documents %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card card-premium h-100 d-flex flex-column justify-content-between">
+                        <div class="card-body">
+                            <!-- Matière Badge -->
+                            <div class="mb-3">
+                                {% if doc.matiere %}
+                                    <span class="badge bg-secondary opacity-75"><i class="bi bi-tag-fill me-1"></i>{{ doc.matiere.nom }}</span>
+                                {% else %}
+                                    <span class="badge bg-dark border border-secondary text-muted"><i class="bi bi-tag me-1"></i>Aucune matière</span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Titre -->
+                            <h5 class="card-title fw-bold mb-2 text-truncate-2" title="{{ doc.titre }}">{{ doc.titre }}</h5>
+                            
+                            <!-- Fichier Source -->
+                            <p class="card-text text-muted small mb-3 text-truncate">
+                                <i class="bi bi-filetype-pdf me-1"></i>{{ doc.nom_fichier }}
+                            </p>
+                        </div>
+                        
+                        <!-- Footer de la carte -->
+                        <div class="card-footer bg-transparent border-top border-secondary p-3 d-flex align-items-center justify-content-between">
+                            <span class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ doc.date_upload.strftime('%d/%m/%Y') }}</span>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('main.view_document', doc_id=doc.id) }}" class="btn btn-outline-info btn-sm px-3">
+                                    <i class="bi bi-eye"></i> Étudier
+                                </a>
+                                <form action="{{ url_for('main.delete_document', doc_id=doc.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Voulez-vous vraiment supprimer ce document ?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="row justify-content-center text-center my-5">
+            <div class="col-md-6 py-5">
+                <i class="bi bi-folder-x display-1 text-muted mb-3 d-block"></i>
+                <h4 class="fw-bold">Aucun document trouvé</h4>
+                {% if search_query %}
+                    <p class="text-muted">Aucun cours ne correspond à votre recherche : "{{ search_query }}"</p>
+                    <a href="{{ url_for('main.documents') }}" class="btn btn-secondary-custom px-4 mt-2">Réinitialiser la recherche</a>
+                {% else %}
+                    <p class="text-muted">Vous n'avez importé aucun document pour le moment.</p>
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary-gradient px-4 mt-2">Retourner au Tableau de bord</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

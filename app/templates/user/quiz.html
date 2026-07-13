@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}QCM de révision - AI Study Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête -->
+    <div class="row mb-4">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-premium p-4">
+                <h3 class="fw-bold mb-1"><i class="bi bi-patch-question-fill me-2 text-warning"></i>{{ quiz.title }}</h3>
+                <p class="text-muted mb-0 small">Répondez à toutes les questions pour tester vos connaissances. La correction détaillée s'affichera immédiatement après soumission.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire de QCM -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <form method="POST" action="{{ url_for('ai.take_quiz', quiz_id=quiz.id) }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                {% for q in questions %}
+                    <div class="card card-premium mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span class="badge bg-secondary">Question {{ loop.index }}</span>
+                            <span class="badge bg-dark border border-secondary text-primary small">
+                                {% if q.type == 'MCQ' %}Choix multiple
+                                {% elif q.type == 'TF' %}Vrai ou Faux
+                                {% elif q.type == 'YN' %}Oui ou Non
+                                {% elif q.type == 'FILL' %}Compléter la phrase
+                                {% elif q.type == 'SHORT' %}Question courte
+                                {% elif q.type == 'MATCH' %}Association
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <div class="card-body">
+                            <!-- Question Text -->
+                            <p class="fw-semibold fs-5 mb-4" style="white-space: pre-wrap;">{{ q.text }}</p>
+                            
+                            <!-- Question Options based on Type -->
+                            
+                            <!-- 1. MCQ (Choix multiples) -->
+                            {% if q.type == 'MCQ' %}
+                                <div class="d-flex flex-column gap-2">
+                                    {% for opt in q.options %}
+                                        <div class="form-check p-3 rounded border border-secondary bg-dark opacity-90 transition-all hover-border-primary">
+                                            <input class="form-check-input ms-0 me-3" type="radio" name="question_{{ q.id }}" id="opt_{{ q.id }}_{{ loop.index }}" value="{{ opt }}" required>
+                                            <label class="form-check-label text-light w-100 cursor-pointer" for="opt_{{ q.id }}_{{ loop.index }}">{{ opt }}</label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                
+                            <!-- 2. TF (Vrai ou Faux) -->
+                            {% elif q.type == 'TF' %}
+                                <div class="d-flex gap-3">
+                                    <div class="form-check flex-fill p-3 rounded border border-secondary bg-dark text-center">
+                                        <input class="form-check-input d-none" type="radio" name="question_{{ q.id }}" id="tf_{{ q.id }}_vrai" value="Vrai" required>
+                                        <label class="form-check-label text-light w-100 cursor-pointer fw-semibold py-2" for="tf_{{ q.id }}_vrai"><i class="bi bi-check-lg me-2 text-success"></i>Vrai</label>
+                                    </div>
+                                    <div class="form-check flex-fill p-3 rounded border border-secondary bg-dark text-center">
+                                        <input class="form-check-input d-none" type="radio" name="question_{{ q.id }}" id="tf_{{ q.id }}_faux" value="Faux" required>
+                                        <label class="form-check-label text-light w-100 cursor-pointer fw-semibold py-2" for="tf_{{ q.id }}_faux"><i class="bi bi-x-lg me-2 text-danger"></i>Faux</label>
+                                    </div>
+                                </div>
+                                
+                            <!-- 3. YN (Oui ou Non) -->
+                            {% elif q.type == 'YN' %}
+                                <div class="d-flex gap-3">
+                                    <div class="form-check flex-fill p-3 rounded border border-secondary bg-dark text-center">
+                                        <input class="form-check-input d-none" type="radio" name="question_{{ q.id }}" id="yn_{{ q.id }}_oui" value="Oui" required>
+                                        <label class="form-check-label text-light w-100 cursor-pointer fw-semibold py-2" for="yn_{{ q.id }}_oui">Oui</label>
+                                    </div>
+                                    <div class="form-check flex-fill p-3 rounded border border-secondary bg-dark text-center">
+                                        <input class="form-check-input d-none" type="radio" name="question_{{ q.id }}" id="yn_{{ q.id }}_non" value="Non" required>
+                                        <label class="form-check-label text-light w-100 cursor-pointer fw-semibold py-2" for="yn_{{ q.id }}_non">Non</label>
+                                    </div>
+                                </div>
+                                
+                            <!-- 4. FILL (Remplir le blanc) -->
+                            {% elif q.type == 'FILL' %}
+                                <div class="mb-3">
+                                    <input type="text" name="question_{{ q.id }}" class="form-control form-control-lg bg-dark" placeholder="Écrivez le mot manquant ici..." required autocomplete="off">
+                                </div>
+                                
+                            <!-- 5. SHORT (Question courte) -->
+                            {% elif q.type == 'SHORT' %}
+                                <div class="mb-3">
+                                    <textarea name="question_{{ q.id }}" class="form-control bg-dark" rows="3" placeholder="Rédigez votre réponse ici..." required></textarea>
+                                </div>
+                                
+                            <!-- 6. MATCH (Associations) -->
+                            {% elif q.type == 'MATCH' %}
+                                <div class="d-flex flex-column gap-3">
+                                    <p class="text-muted small">Pour chaque concept à gauche, sélectionnez la définition correspondante à droite :</p>
+                                    {% for term in q.options.terms %}
+                                        <div class="row align-items-center g-2 p-2 rounded border border-secondary bg-dark">
+                                            <div class="col-md-4">
+                                                <span class="fw-bold text-primary">{{ term }}</span>
+                                            </div>
+                                            <div class="col-md-8">
+                                                <select name="match_{{ q.id }}_{{ term }}" class="form-select bg-card" required>
+                                                    <option value="">-- Choisir l'association --</option>
+                                                    {% for def in q.options.definitions %}
+                                                        <option value="{{ def }}">{{ def }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                
+                <!-- Bouton validation -->
+                <div class="d-grid mb-5">
+                    <button type="submit" class="btn btn-primary-gradient btn-lg py-3 shadow-lg"><i class="bi bi-shield-check me-2"></i>Soumettre mes réponses et corriger</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Radio Buttons custom effect */
+    .form-check-input:checked + .form-check-label {
+        color: var(--color-primary) !important;
+        font-weight: 600;
+    }
+    
+    .form-check:has(.form-check-input:checked) {
+        border-color: var(--color-primary) !important;
+        background-color: rgba(99, 102, 241, 0.1) !important;
+    }
+</style>
+{% endblock %}

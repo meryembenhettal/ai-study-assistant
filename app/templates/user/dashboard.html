@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de Bord - AI Study Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête de bienvenue -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card card-premium p-4">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    <div>
+                        <h2 class="fw-bold mb-1">Bienvenue, {{ current_user.prenom }} {{ current_user.nom }} !</h2>
+                        <p class="text-muted mb-0">Organisez vos cours et commencez à réviser avec l'IA.</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary-gradient px-4" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                            <i class="bi bi-file-earmark-arrow-up me-2"></i>Importer un cours PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card card-premium text-center py-4">
+                <div class="fs-1 text-primary mb-2"><i class="bi bi-file-earmark-text-fill"></i></div>
+                <h2 class="fw-bold mb-1">{{ doc_count }}</h2>
+                <span class="text-muted small">Documents</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-premium text-center py-4">
+                <div class="fs-1 text-secondary mb-2"><i class="bi bi-journal-check"></i></div>
+                <h2 class="fw-bold mb-1">{{ resume_count }}</h2>
+                <span class="text-muted small">Résumés générés</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-premium text-center py-4">
+                <div class="fs-1 text-success mb-2"><i class="bi bi-patch-question-fill"></i></div>
+                <h2 class="fw-bold mb-1">{{ quiz_count }}</h2>
+                <span class="text-muted small">QCM tentés</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-premium text-center py-4">
+                <div class="fs-1 text-warning mb-2"><i class="bi bi-trophy-fill"></i></div>
+                <h2 class="fw-bold mb-1">{{ avg_score }}%</h2>
+                <span class="text-muted small">Score Moyen</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Liste des documents récents -->
+        <div class="col-lg-8">
+            <div class="card card-premium h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Documents Récents</h5>
+                    <a href="{{ url_for('main.documents') }}" class="text-decoration-none small" style="color: var(--color-primary);">Voir tous</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_documents %}
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle mb-0">
+                                <thead>
+                                    <tr class="text-muted small">
+                                        <th>Titre</th>
+                                        <th>Matière</th>
+                                        <th>Date d'ajout</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for doc in recent_documents %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ doc.titre }}</td>
+                                            <td>
+                                                {% if doc.matiere %}
+                                                    <span class="badge bg-secondary opacity-75">{{ doc.matiere.nom }}</span>
+                                                {% else %}
+                                                    <span class="text-muted small">Aucune</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-muted small">{{ doc.date_upload.strftime('%d/%m/%Y') }}</td>
+                                            <td class="text-end">
+                                                <a href="{{ url_for('main.view_document', doc_id=doc.id) }}" class="btn btn-outline-info btn-sm me-1">
+                                                    <i class="bi bi-eye"></i> Réviser
+                                                </a>
+                                                <form action="{{ url_for('main.delete_document', doc_id=doc.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Voulez-vous vraiment supprimer ce document ?');">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-file-earmark-plus display-4 mb-3 d-block text-muted"></i>
+                            <p>Vous n'avez pas encore importé de documents.</p>
+                            <button class="btn btn-sm btn-primary-gradient px-4 mt-2" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                                Importer mon premier cours
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Conversations récentes -->
+
+            <div class="card card-premium">
+                <div class="card-header">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-chat-dots-fill me-2 text-info"></i>Interactions IA</h5>
+                </div>
+                <div class="card-body text-center py-4">
+                    <div class="fs-2 mb-2 text-info"><i class="bi bi-chat-square-text"></i></div>
+                    <h4 class="fw-bold mb-1">{{ conv_count }}</h4>
+                    <span class="text-muted small">Questions posées aux cours</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal d'Importation Document -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-card text-light border border-secondary rounded-4 shadow-lg" style="background-color: var(--bg-card);">
+            <div class="modal-header border-bottom border-secondary">
+                <h5 class="modal-title fw-bold" id="uploadModalLabel"><i class="bi bi-file-earmark-arrow-up-fill me-2 text-primary"></i>Importer un cours PDF</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('main.upload_document') }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    {{ upload_form.csrf_token }}
+
+                    <div class="mb-3">
+                        {{ upload_form.titre.label(class="form-label") }}
+                        {{ upload_form.titre(class="form-control", placeholder="Entrez le titre du cours...") }}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ upload_form.matiere_id.label(class="form-label") }}
+                        {{ upload_form.matiere_id(class="form-select") }}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ upload_form.fichier.label(class="form-label") }}
+                        {{ upload_form.fichier(class="form-control") }}
+                        <div class="form-text text-muted small">Seuls les fichiers PDF d'une taille maximale de 20 Mo sont acceptés.</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary">
+                    <button type="button" class="btn btn-secondary-custom" data-bs-dismiss="modal">Annuler</button>
+                    {{ upload_form.submit(class="btn btn-primary-gradient") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

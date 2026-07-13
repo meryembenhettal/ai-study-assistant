@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Administrateur - AI Study Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card card-premium p-4" style="border-color: rgba(168, 85, 247, 0.4);">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    <div>
+                        <h2 class="fw-bold mb-1" style="color: var(--color-secondary);">Console de Modération</h2>
+                        <p class="text-muted mb-0">Supervisez l'activité globale, gérez les comptes utilisateurs et configurez les matières.</p>
+                    </div>
+                    <div>
+                        <span class="badge badge-role badge-admin fs-6 py-2 px-3"><i class="bi bi-shield-lock-fill me-1"></i>Accès Administrateur</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques globales -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-2 col-sm-4 col-6">
+            <div class="card card-premium text-center py-3">
+                <div class="fs-2 text-primary mb-1"><i class="bi bi-people-fill"></i></div>
+                <h3 class="fw-bold mb-0">{{ user_count }}</h3>
+                <span class="text-muted small">Utilisateurs</span>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6">
+            <div class="card card-premium text-center py-3">
+                <div class="fs-2 text-info mb-1"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                <h3 class="fw-bold mb-0">{{ doc_count }}</h3>
+                <span class="text-muted small">Documents</span>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6">
+            <div class="card card-premium text-center py-3">
+                <div class="fs-2 text-success mb-1"><i class="bi bi-patch-question-fill"></i></div>
+                <h3 class="fw-bold mb-0">{{ quiz_count }}</h3>
+                <span class="text-muted small">QCM créés</span>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6">
+            <div class="card card-premium text-center py-3">
+                <div class="fs-2 text-warning mb-1"><i class="bi bi-chat-dots-fill"></i></div>
+                <h3 class="fw-bold mb-0">{{ conv_count }}</h3>
+                <span class="text-muted small">Conversations</span>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6">
+            <div class="card card-premium text-center py-3">
+                <div class="fs-2 text-danger mb-1"><i class="bi bi-tags-fill"></i></div>
+                <h3 class="fw-bold mb-0">{{ matiere_count }}</h3>
+                <span class="text-muted small">Matières</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables de gestion -->
+    <div class="row g-4">
+        <!-- Colonne Principale : Onglets Utilisateurs, Matières, Documents -->
+        <div class="col-lg-12">
+            <div class="card card-premium">
+                <div class="card-header p-0">
+                    <ul class="nav nav-tabs px-3 pt-2" id="adminTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users-content" type="button" role="tab" aria-controls="users-content" aria-selected="true">
+                                <i class="bi bi-people me-2"></i>Utilisateurs
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="subjects-tab" data-bs-toggle="tab" data-bs-target="#subjects-content" type="button" role="tab" aria-controls="subjects-content" aria-selected="false">
+                                <i class="bi bi-tags me-2"></i>Matières
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="docs-tab" data-bs-toggle="tab" data-bs-target="#docs-content" type="button" role="tab" aria-controls="docs-content" aria-selected="false">
+                                <i class="bi bi-file-earmark-pdf me-2"></i>Tous les Documents
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body">
+                    <div class="tab-content" id="adminTabsContent">
+                        
+                        <!-- 1. Gestion des Utilisateurs -->
+                        <div class="tab-pane fade show active" id="users-content" role="tabpanel" aria-labelledby="users-tab">
+                            <div class="table-responsive">
+                                <table class="table table-dark table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr class="text-muted small">
+                                            <th>Nom d'utilisateur</th>
+                                            <th>Email</th>
+                                            <th>Rôle</th>
+                                            <th>Statut</th>
+                                            <th>Créé le</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for u in users %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ u.prenom }} {{ u.nom }}</td>
+                                                <td>{{ u.email }}</td>
+                                                <td>
+                                                    {% if u.role == 'ADMIN' %}
+                                                        <span class="badge badge-role badge-admin">Admin</span>
+                                                    {% else %}
+                                                        <span class="badge badge-role badge-user">Étudiant</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if u.statut == 'ACTIVE' %}
+                                                        <span class="text-success"><i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i> Actif</span>
+                                                    {% else %}
+                                                        <span class="text-danger"><i class="bi bi-slash-circle-fill me-1" style="font-size: 8px;"></i> Bloqué</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-muted small">{{ u.date_inscription.strftime('%d/%m/%Y') }}</td>
+                                                <td class="text-end">
+                                                    {% if u.id != current_user.id %}
+                                                        {% if u.statut == 'ACTIVE' %}
+                                                            <form action="{{ url_for('admin.block_user', user_id=u.id) }}" method="POST" class="d-inline">
+                                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                <button type="submit" class="btn btn-outline-warning btn-sm me-1" title="Bloquer le compte">
+                                                                    <i class="bi bi-slash-circle"></i> Bloquer
+                                                                </button>
+                                                            </form>
+                                                        {% else %}
+                                                            <form action="{{ url_for('admin.reactivate_user', user_id=u.id) }}" method="POST" class="d-inline">
+                                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                <button type="submit" class="btn btn-outline-success btn-sm me-1" title="Débloquer le compte">
+                                                                    <i class="bi bi-shield-check"></i> Activer
+                                                                </button>
+                                                            </form>
+                                                        {% endif %}
+                                                        
+                                                        <form action="{{ url_for('admin.delete_user', user_id=u.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ? Tous ses documents seront détruits.');">
+                                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Supprimer définitivement">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </form>
+                                                    {% else %}
+                                                        <span class="text-muted small">Vous (Session)</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 2. Gestion des Matières -->
+                        <div class="tab-pane fade" id="subjects-content" role="tabpanel" aria-labelledby="subjects-tab">
+                            <div class="row g-4">
+                                <div class="col-md-8">
+                                    <h6 class="fw-bold mb-3">Liste des matières disponibles</h6>
+                                    {% if matieres %}
+                                        <div class="table-responsive">
+                                            <table class="table table-dark table-hover align-middle">
+                                                <thead>
+                                                    <tr class="text-muted small">
+                                                        <th>Nom</th>
+                                                        <th>Description</th>
+                                                        <th class="text-end">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for m in matieres %}
+                                                        <tr>
+                                                            <td class="fw-semibold">{{ m.nom }}</td>
+                                                            <td class="text-muted small">{{ m.description or '—' }}</td>
+                                                            <td class="text-end">
+                                                                <form action="{{ url_for('admin.delete_matiere', matiere_id=m.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer cette matière ? Les cours associés verront leur tag de matière réinitialisé à vide.');">
+                                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                                        <i class="bi bi-trash"></i> Supprimer
+                                                                    </button>
+                                                                </form>
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted small">Aucune matière n'est configurée globalement.</p>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-dark border border-secondary p-3 rounded-3">
+                                        <h6 class="fw-bold mb-3 text-secondary">Ajout rapide de matière</h6>
+                                        <form method="POST" action="{{ url_for('admin.add_matiere') }}">
+                                            {{ matiere_form.csrf_token }}
+                                            <div class="mb-3">
+                                                {{ matiere_form.nom.label(class="form-label") }}
+                                                {{ matiere_form.nom(class="form-control form-control-sm", placeholder="Ex: Informatique") }}
+                                            </div>
+                                            <div class="d-grid">
+                                                {{ matiere_form.submit(class="btn btn-sm btn-primary-gradient") }}
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 3. Tous les Documents -->
+                        <div class="tab-pane fade" id="docs-content" role="tabpanel" aria-labelledby="docs-tab">
+                            {% if documents %}
+                                <div class="table-responsive">
+                                    <table class="table table-dark table-hover align-middle mb-0">
+                                        <thead>
+                                            <tr class="text-muted small">
+                                                <th>Titre du cours</th>
+                                                <th>Nom du fichier</th>
+                                                <th>Propriétaire</th>
+                                                <th>Matière</th>
+                                                <th>Importé le</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for d in documents %}
+                                                <tr>
+                                                    <td class="fw-semibold">{{ d.titre }}</td>
+                                                    <td class="text-muted small">{{ d.nom_fichier }}</td>
+                                                    <td>
+                                                        <i class="bi bi-person me-1"></i>{{ d.proprietaire.prenom }} {{ d.proprietaire.nom }}
+                                                    </td>
+                                                    <td>
+                                                        {% if d.matiere %}
+                                                            <span class="badge bg-secondary opacity-75">{{ d.matiere.nom }}</span>
+                                                        {% else %}
+                                                            <span class="text-muted small">Aucune</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-muted small">{{ d.date_upload.strftime('%d/%m/%Y') }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-file-earmark-x display-4 mb-3 d-block"></i>
+                                    <p>Aucun document n'a été importé sur la plateforme.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
